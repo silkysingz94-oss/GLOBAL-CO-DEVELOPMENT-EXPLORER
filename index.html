@@ -1,0 +1,1166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SILKYSINGZ GEOAI | Country CO2 & Development Explorer</title>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<style>
+:root{
+ --red:#CE1126;--blue:#0C1C8C;--green:#3A7728;
+ --bg:#080d18;--panel:#111a2b;--line:#27364e;
+ --text:#edf3ff;--muted:#91a2bc;
+ --gold:#e6b85c;--cyan:#48c8db;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button,select,input{font:inherit}
+header{
+ background:#0b1424;border-bottom:1px solid var(--line);
+ padding:15px 22px;display:flex;justify-content:space-between;
+ align-items:center;gap:12px;flex-wrap:wrap
+}
+.brand{display:flex;align-items:center;gap:12px}
+.flag{
+ width:35px;height:24px;border:1px solid #536078;
+ background:linear-gradient(to bottom,#CE1126 0 33%,white 33% 40%,#0C1C8C 40% 60%,white 60% 67%,#3A7728 67% 100%)
+}
+.brand h1{font-size:15px;margin:0;letter-spacing:1px}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.status{font-size:10px;color:#8fe0a6}
+main{padding:18px;max-width:1800px;margin:auto}
+.intro{display:flex;justify-content:space-between;gap:20px;margin-bottom:17px}
+.intro h2{font-size:24px;margin:0 0 8px}
+.intro p{font-size:12px;color:var(--muted);line-height:1.6;margin:0;max-width:850px}
+.tag{font-size:10px;border:1px solid #35455e;padding:8px 11px;height:max-content;border-radius:5px}
+.controls,.panel,.kpi{
+ background:var(--panel);border:1px solid var(--line);border-radius:8px
+}
+.controls{padding:15px;margin-bottom:15px}
+.control-top{
+ display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr auto;
+ gap:12px;align-items:end
+}
+.field label{
+ display:block;color:var(--muted);font-size:10px;
+ text-transform:uppercase;margin-bottom:8px;letter-spacing:.8px
+}
+select{
+ width:100%;background:#0b1424;color:white;
+ border:1px solid #34445c;padding:10px;border-radius:5px;
+ min-width:0
+}
+.play{background:var(--red);color:white;border:0;padding:11px 16px;border-radius:5px;font-weight:bold}
+.year-area{display:grid;grid-template-columns:70px 1fr 55px;align-items:center;gap:12px;margin-top:17px}
+.year-number{font-size:23px;color:var(--gold);font-weight:bold}
+input[type=range]{width:100%;accent-color:var(--red)}
+.year-label{text-align:right;color:var(--muted);font-size:10px}
+.actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px}
+.action-group{display:flex;gap:7px;flex-wrap:wrap}
+.small-btn{background:#1b2940;border:1px solid #34445c;color:#dce7f7;padding:8px 11px;border-radius:4px;font-size:10px}
+.small-btn.active{border-color:var(--gold);color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:15px}
+.kpi{padding:14px;min-height:108px}
+.kpi:first-child{border-top:3px solid var(--red)}
+.kpi-label{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+.kpi-value{font-size:21px;font-weight:bold;margin-top:10px;overflow-wrap:anywhere}
+.kpi-note{font-size:9px;color:var(--muted);margin-top:6px;line-height:1.5}
+.chart-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:14px}
+.panel{overflow:hidden;min-width:0}
+.panel-head{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.panel-head h3{font-size:12px;margin:0}
+.panel-head span{font-size:9px;color:var(--muted)}
+.chart{height:420px;width:100%}
+.chart-short{height:320px;width:100%}
+.legend{display:flex;gap:15px;flex-wrap:wrap;padding:0 15px 13px;font-size:10px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.swatch{width:9px;height:9px;border-radius:50%}
+.table-wrap{overflow:auto;max-height:330px}
+table{width:100%;border-collapse:collapse;font-size:10px}
+th{text-align:left;padding:11px;color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #202d42;white-space:nowrap}
+tr.highlight{background:#351d2a}
+.info{padding:16px}
+.info h3{font-size:12px;margin:0 0 12px}
+.info p{font-size:11px;color:var(--muted);line-height:1.7}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.notice{padding:10px 13px;background:#18243a;border-left:3px solid var(--gold);font-size:10px;color:#c5d1e2;line-height:1.6;margin-bottom:14px}
+.error{display:none;background:#351b25;color:#ffb1b1;padding:12px;margin-bottom:12px;font-size:11px;line-height:1.6}
+.loading{padding:25px;color:var(--gold);font-size:11px}
+footer{text-align:center;padding:20px;color:#75849b;font-size:10px;line-height:1.8;border-top:1px solid var(--line);margin-top:20px}
+@media(max-width:1100px){
+ .control-top{grid-template-columns:repeat(2,1fr)}
+ .kpis{grid-template-columns:repeat(3,1fr)}
+ .chart-grid,.bottom-grid{grid-template-columns:1fr}
+}
+@media(max-width:550px){
+ main{padding:10px}
+ .kpis{grid-template-columns:repeat(2,1fr)}
+ .control-top{grid-template-columns:1fr}
+ .intro h2{font-size:19px}
+ .chart{height:350px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">
+  <div class="flag"></div>
+  <div>
+   <h1>SILKYSINGZ GEOAI</h1>
+   <small>GEOSPATIAL ANALYTICS • RESEARCH • DATA VISUALISATION</small>
+  </div>
+ </div>
+ <div class="status" id="status">CONNECTING TO DATA SOURCES...</div>
+</header>
+
+<main>
+
+<section class="intro">
+ <div>
+  <h2>GLOBAL CO₂ & DEVELOPMENT EXPLORER</h2>
+  <p>
+   Explore historical relationships between fossil CO₂ emissions,
+   economic development and population. Select any country, compare
+   continents and follow changes through time.
+  </p>
+ </div>
+ <div class="tag">INTERACTIVE COUNTRY ANALYTICS</div>
+</section>
+
+<div class="error" id="error"></div>
+
+<div class="notice">
+ CO₂ and population: Our World in Data. GDP per capita: World Bank
+ World Development Indicators, with independent GDP/population fallback
+ from the CO₂ dataset. The selected country is highlighted throughout.
+</div>
+
+<section class="controls">
+
+ <div class="control-top">
+
+  <div class="field">
+   <label>Country selector</label>
+   <select id="country">
+    <option value="GMB">The Gambia</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>Continent</label>
+   <select id="continent">
+    <option>Africa</option>
+    <option>Asia</option>
+    <option>Europe</option>
+    <option>North America</option>
+    <option>South America</option>
+    <option>Oceania</option>
+    <option>World</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>Emissions indicator</label>
+   <select id="indicator">
+    <option value="co2_per_capita">CO₂ emissions per capita</option>
+    <option value="co2">Total CO₂ emissions</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>Scatter horizontal axis</label>
+   <select id="xVariable">
+    <option value="gdp">GDP per capita</option>
+    <option value="population">Population</option>
+   </select>
+  </div>
+
+  <button class="play" id="play">▶ PLAY YEARS</button>
+
+ </div>
+
+ <div class="year-area">
+  <div class="year-number" id="yearDisplay">--</div>
+  <input type="range" id="yearSlider" min="1950" max="2025" value="2025">
+  <div class="year-label">YEAR</div>
+ </div>
+
+ <div class="actions">
+  <div class="action-group">
+   <button class="small-btn" id="back">◀ Previous</button>
+   <button class="small-btn" id="next">Next ▶</button>
+   <button class="small-btn active" id="highlight">◎ Highlight country</button>
+  </div>
+  <div class="action-group">
+   <button class="small-btn" id="reset">Reset</button>
+   <button class="small-btn" id="export">Export scatter PNG</button>
+  </div>
+ </div>
+</section>
+
+<section class="kpis">
+
+ <div class="kpi">
+  <div class="kpi-label" id="countryEmissionLabel">Selected country CO₂</div>
+  <div class="kpi-value" id="kEmission">--</div>
+  <div class="kpi-note" id="kEmissionNote">Selected year</div>
+ </div>
+
+ <div class="kpi">
+  <div class="kpi-label">Population</div>
+  <div class="kpi-value" id="kPopulation">--</div>
+  <div class="kpi-note">People</div>
+ </div>
+
+ <div class="kpi">
+  <div class="kpi-label">GDP per capita</div>
+  <div class="kpi-value" id="kGDP">--</div>
+  <div class="kpi-note" id="kGDPNote">World Bank / OWID</div>
+ </div>
+
+ <div class="kpi">
+  <div class="kpi-label">Countries represented</div>
+  <div class="kpi-value" id="kCountries">--</div>
+  <div class="kpi-note">Countries with available CO₂ observations</div>
+ </div>
+
+ <div class="kpi">
+  <div class="kpi-label">Continental CO₂ average</div>
+  <div class="kpi-value" id="kAverage">--</div>
+  <div class="kpi-note">Population-weighted tonnes per person</div>
+ </div>
+
+</section>
+
+<section class="chart-grid">
+
+ <div class="panel">
+  <div class="panel-head">
+   <h3>01 | CO₂ GEOGRAPHICAL DISTRIBUTION</h3>
+   <span id="mapTitle">AFRICA</span>
+  </div>
+  <div id="map" class="chart">
+   <div class="loading">Loading geographical data...</div>
+  </div>
+  <div class="legend">
+   <span><i class="swatch" style="background:#CE1126"></i>Selected country</span>
+   <span><i class="swatch" style="background:#48c8db"></i>Other countries</span>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="panel-head">
+   <h3>02 | ECONOMIC DEVELOPMENT VS CO₂</h3>
+   <span id="scatterTitle">GDP PER CAPITA</span>
+  </div>
+  <div id="scatter" class="chart">
+   <div class="loading">Preparing scatter plot...</div>
+  </div>
+  <div class="legend">
+   <span><i class="swatch" style="background:#CE1126"></i>Selected country</span>
+   <span><i class="swatch" style="background:#48c8db"></i>Other countries</span>
+   <span>Bubble size = population</span>
+  </div>
+ </div>
+
+</section>
+
+<section class="chart-grid">
+
+ <div class="panel">
+  <div class="panel-head">
+   <h3>03 | HISTORICAL EMISSIONS TREND</h3>
+   <span id="trendTitle">SELECTED COUNTRY</span>
+  </div>
+  <div id="trend" class="chart-short"></div>
+ </div>
+
+ <div class="panel">
+  <div class="panel-head">
+   <h3>04 | COUNTRY COMPARISON</h3>
+   <span id="tableTitle">SELECTED YEAR</span>
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>COUNTRY</th>
+      <th>CO₂ / CAPITA</th>
+      <th>POPULATION</th>
+      <th>GDP / CAPITA</th>
+     </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+   </table>
+  </div>
+ </div>
+
+</section>
+
+<section class="bottom-grid" style="margin-top:14px">
+
+ <div class="panel info">
+  <h3>HOW TO READ THE VISUALISATION</h3>
+  <p><b>Country selector:</b> Select a country to update the KPIs, map highlight, scatter plot and historical emissions trend.</p>
+  <p><b>Map:</b> Displays available CO₂ data for the selected continent or the entire world.</p>
+  <p><b>Scatter plot:</b> Compares GDP per capita or population against CO₂ emissions. Bubble size represents population.</p>
+  <p><b>Timeline:</b> Animate the historical record while retaining the selected country and continent.</p>
+ </div>
+
+ <div class="panel info">
+  <h3>DATA SOURCES & METHODOLOGY</h3>
+  <p>CO₂ and population: Our World in Data CO₂ dataset, based on Global Carbon Project and other underlying sources.</p>
+  <p>GDP: World Bank WDI indicators NY.GDP.PCAP.PP.KD, NY.GDP.PCAP.PP.CD and NY.GDP.PCAP.CD.</p>
+  <p>GDP fallback: OWID GDP divided by population. The source is identified in the chart hover information.</p>
+  <p>All missing observations are excluded rather than replaced with zero or an invented value.</p>
+ </div>
+
+</section>
+
+</main>
+
+<footer>
+ <b>Produced by Ansu Singhateh</b><br>
+ GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics<br>
+ SILKYSINGZ GEOAI • Research and educational use
+</footer>
+
+<script>
+"use strict";
+
+/* =====================================================
+   CONFIGURATION
+===================================================== */
+
+const CO2_URL=
+"https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv";
+
+const WB_INDICATORS=[
+ "NY.GDP.PCAP.PP.KD",  // Constant 2021 international dollars
+ "NY.GDP.PCAP.PP.CD",  // Current international dollars
+ "NY.GDP.PCAP.CD"      // Current US dollars
+];
+
+const WB_BASE=
+"https://api.worldbank.org/v2/country/all/indicator/";
+
+const DEFAULT_COUNTRY="GMB";
+
+const $=id=>document.getElementById(id);
+
+let DATA=[];
+let WB={};
+let WB_SOURCE={};
+let YEARS=[];
+let currentYear=2025;
+let playing=false;
+let timer=null;
+let highlight=true;
+let countryNames={};
+let countryContinents={};
+
+const BASE={
+ paper_bgcolor:"#111a2b",
+ plot_bgcolor:"#111a2b",
+ font:{color:"#dce7f7",family:"Arial"},
+ margin:{l:55,r:20,t:25,b:55},
+ hoverlabel:{
+  bgcolor:"#172238",
+  font:{color:"#fff"}
+ }
+};
+
+const CONFIG={
+ responsive:true,
+ displaylogo:false,
+ modeBarButtonsToRemove:["lasso2d","select2d"]
+};
+
+/* =====================================================
+   UTILITIES
+===================================================== */
+
+function num(v){
+ if(v===null||v===undefined||v==="")return null;
+ const n=Number(v);
+ return Number.isFinite(n)?n:null;
+}
+
+function fmt(v,d=2){
+ if(v===null||!Number.isFinite(v))return "No data";
+ return v.toLocaleString("en-US",{
+  maximumFractionDigits:d
+ });
+}
+
+function compact(v){
+ if(v===null||!Number.isFinite(v))return "--";
+ return Intl.NumberFormat("en-US",{
+  notation:"compact",
+  maximumFractionDigits:2
+ }).format(v);
+}
+
+function safe(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function errorMessage(msg){
+ $("error").textContent=msg;
+ $("error").style.display="block";
+}
+
+function clearError(){
+ $("error").style.display="none";
+}
+
+function selectedCode(){
+ return $("country").value;
+}
+
+function selectedName(){
+ return countryNames[selectedCode()]||selectedCode();
+}
+
+/* =====================================================
+   DATA FETCHING WITH PAGINATION
+===================================================== */
+
+async function fetchJSON(url){
+ const response=await fetch(url,{cache:"no-store"});
+ if(!response.ok)throw new Error("HTTP "+response.status+" : "+url);
+ return response.json();
+}
+
+async function fetchWorldBankIndicator(indicator){
+ let page=1;
+ let pages=1;
+ let count=0;
+
+ do{
+  const url=WB_BASE+indicator+
+   "?format=json&per_page=20000&page="+page;
+
+  const result=await fetchJSON(url);
+
+  if(!Array.isArray(result)||!Array.isArray(result[1])){
+   throw new Error("Invalid World Bank response for "+indicator);
+  }
+
+  pages=Number(result[0]?.pages)||1;
+
+  result[1].forEach(item=>{
+   const code=item.countryiso3code;
+   const year=Number(item.date);
+   const value=num(item.value);
+
+   if(!code||!Number.isFinite(year)||value===null)return;
+
+   if(!WB[code])WB[code]={};
+
+   if(!WB[code][year]){
+    WB[code][year]={};
+   }
+
+   WB[code][year][indicator]=value;
+   count++;
+  });
+
+  page++;
+
+ }while(page<=pages);
+
+ return count;
+}
+
+async function loadWorldBank(){
+ const results=await Promise.allSettled(
+  WB_INDICATORS.map(indicator=>fetchWorldBankIndicator(indicator))
+ );
+
+ const success=results.filter(r=>r.status==="fulfilled").length;
+
+ console.log("World Bank GDP indicator results:",results);
+
+ if(success===0){
+  throw new Error("All World Bank GDP indicators failed.");
+ }
+
+ return success;
+}
+
+/* =====================================================
+   LOAD CO2 DATA
+===================================================== */
+
+async function loadCO2(){
+ const response=await fetch(CO2_URL,{cache:"no-store"});
+ if(!response.ok)throw new Error("CO2 data HTTP "+response.status);
+
+ const csv=await response.text();
+
+ const parsed=Papa.parse(csv,{
+  header:true,
+  skipEmptyLines:true
+ });
+
+ DATA=parsed.data.map(r=>({
+  country:r.country,
+  iso_code:r.iso_code,
+  continent:r.continent,
+  year:Number(r.year),
+  population:num(r.population),
+  co2:num(r.co2),
+  co2_per_capita:num(r.co2_per_capita),
+  gdp:num(r.gdp)
+ })).filter(d=>
+  d.country&&
+  d.iso_code&&
+  /^[A-Z]{3}$/.test(d.iso_code)&&
+  Number.isFinite(d.year)
+ );
+
+ if(!DATA.length)throw new Error("CO2 dataset contains no usable records.");
+
+ /* Build country directory */
+ DATA.forEach(d=>{
+  countryNames[d.iso_code]=d.country;
+  if(d.continent)countryContinents[d.iso_code]=d.continent;
+ });
+
+}
+
+/* =====================================================
+   GDP RETRIEVAL
+===================================================== */
+
+function getGDPInfo(d){
+ if(!d)return {value:null,source:"No country-year record",unit:""};
+
+ const record=WB[d.iso_code]?.[d.year];
+
+ if(record){
+
+  const fixed=record["NY.GDP.PCAP.PP.KD"];
+
+  if(fixed!==undefined){
+   return {
+    value:fixed,
+    source:"World Bank • Constant 2021 PPP",
+    unit:"2021 international dollars"
+   };
+  }
+
+  const currentPPP=record["NY.GDP.PCAP.PP.CD"];
+
+  if(currentPPP!==undefined){
+   return {
+    value:currentPPP,
+    source:"World Bank • Current PPP",
+    unit:"Current international dollars"
+   };
+  }
+
+  const currentUSD=record["NY.GDP.PCAP.CD"];
+
+  if(currentUSD!==undefined){
+   return {
+    value:currentUSD,
+    source:"World Bank • Current US dollars",
+    unit:"Current US dollars"
+   };
+  }
+ }
+
+ /* OWID fallback.
+    GDP is divided by population when the GDP field
+    exists in the country-year record. */
+
+ if(d.gdp!==null&&d.population!==null&&d.population>0){
+  return {
+   value:d.gdp/d.population,
+   source:"OWID calculated GDP / population",
+   unit:"International dollars (dataset basis)"
+  };
+ }
+
+ return {
+  value:null,
+  source:"No GDP observation",
+  unit:""
+ };
+}
+
+function getGDP(d){
+ return getGDPInfo(d).value;
+}
+
+/* =====================================================
+   COUNTRY SELECTOR
+===================================================== */
+
+function buildCountrySelector(){
+ const countries=Object.entries(countryNames)
+  .sort((a,b)=>a[1].localeCompare(b[1]));
+
+ $("country").innerHTML=countries.map(([code,name])=>
+  `<option value="${safe(code)}">${safe(name)}</option>`
+ ).join("");
+
+ $("country").value=countryNames[DEFAULT_COUNTRY]?
+  DEFAULT_COUNTRY:countries[0]?.[0]||"";
+
+ $("country").addEventListener("change",render);
+}
+
+/* =====================================================
+   YEAR AND COUNTRY FILTERS
+===================================================== */
+
+function findCountry(code,year){
+ return DATA.find(d=>
+  d.iso_code===code&&d.year===year
+ );
+}
+
+function getRows(){
+ const continent=$("continent").value;
+
+ return DATA.filter(d=>
+  d.year===currentYear&&
+  d.population!==null&&
+  d.population>0&&
+  d.co2_per_capita!==null&&
+  (continent==="World"||d.continent===continent)
+ );
+}
+
+function emission(d){
+ if(!d)return null;
+ return $("indicator").value==="co2"?
+  d.co2:d.co2_per_capita;
+}
+
+/* =====================================================
+   KPIs
+===================================================== */
+
+function updateKPIs(rows){
+ const code=selectedCode();
+ const name=selectedName();
+ const country=findCountry(code,currentYear);
+
+ $("countryEmissionLabel").textContent=name+" CO₂ emissions";
+
+ $("kEmission").textContent=fmt(emission(country),3);
+
+ $("kEmissionNote").textContent=
+  $("indicator").value==="co2"?
+  "Million tonnes CO₂":
+  "Tonnes CO₂ per person";
+
+ $("kPopulation").textContent=compact(country?.population??null);
+
+ const gdpInfo=getGDPInfo(country);
+
+ $("kGDP").textContent=
+  gdpInfo.value===null?"No data":fmt(gdpInfo.value,0);
+
+ $("kGDPNote").textContent=
+  gdpInfo.source+(gdpInfo.unit?" • "+gdpInfo.unit:"");
+
+ $("kCountries").textContent=rows.length;
+
+ const valid=rows.filter(d=>
+  d.co2!==null&&d.population!==null
+ );
+
+ const population=valid.reduce((s,d)=>s+d.population,0);
+ const co2=valid.reduce((s,d)=>s+d.co2,0);
+
+ const average=population>0?
+  co2*1000000/population:null;
+
+ $("kAverage").textContent=
+  average===null?"No data":fmt(average,3)+" t";
+}
+
+/* =====================================================
+   MAP
+===================================================== */
+
+function drawMap(rows){
+ const code=selectedCode();
+ const indicator=$("indicator").value;
+
+ const others=rows.filter(d=>d.iso_code!==code);
+ const selected=rows.filter(d=>d.iso_code===code);
+
+ const traces=[
+  {
+   type:"choropleth",
+   locationmode:"ISO-3",
+   locations:others.map(d=>d.iso_code),
+   z:others.map(d=>emission(d)),
+   text:others.map(d=>d.country),
+   colorscale:[
+    [0,"#123c56"],[.25,"#176b80"],
+    [.5,"#3b9b9d"],[.75,"#e2a44b"],[1,"#CE1126"]
+   ],
+   colorbar:{
+    title:indicator==="co2"?"Mt CO₂":"t/person",
+    tickfont:{color:"#dce7f7",size:9}
+   },
+   marker:{line:{color:"#0b1424",width:.5}},
+   hovertemplate:"<b>%{text}</b><br>CO₂: %{z:.3f}<extra></extra>"
+  }
+ ];
+
+ if(highlight&&selected.length){
+  traces.push({
+   type:"choropleth",
+   locationmode:"ISO-3",
+   locations:[selected[0].iso_code],
+   z:[emission(selected[0])],
+   text:[selected[0].country],
+   colorscale:[[0,"#CE1126"],[1,"#CE1126"]],
+   showscale:false,
+   marker:{line:{color:"#fff",width:1.4}},
+   hovertemplate:
+    "<b>%{text}</b><br>"+
+    "CO₂ per capita: "+fmt(selected[0].co2_per_capita,3)+" tonnes<br>"+
+    "Population: "+fmt(selected[0].population,0)+"<br>"+
+    "GDP per capita: "+fmt(getGDP(selected[0]),0)+
+    "<extra></extra>"
+  });
+ }
+
+ Plotly.react("map",traces,{
+  ...BASE,
+  margin:{l:0,r:0,t:5,b:0},
+  geo:{
+   scope:$("continent").value.toLowerCase(),
+   bgcolor:"#111a2b",
+   showframe:false,
+   showcoastlines:true,
+   coastlinecolor:"#40536b",
+   showcountries:true,
+   countrycolor:"#52647c",
+   showland:true,
+   landcolor:"#1d2b40",
+   showocean:true,
+   oceancolor:"#0c1628",
+   projection:{type:"natural earth"}
+  }
+ },CONFIG);
+
+ $("mapTitle").textContent=
+  $("continent").value.toUpperCase()+" • "+currentYear;
+}
+
+/* =====================================================
+   SCATTER
+===================================================== */
+
+function drawScatter(rows){
+ const code=selectedCode();
+ const xVariable=$("xVariable").value;
+ const indicator=$("indicator").value;
+
+ const usable=rows.filter(d=>{
+  const x=xVariable==="gdp"?getGDP(d):d.population;
+  return x!==null&&x>0&&emission(d)!==null;
+ });
+
+ const others=usable.filter(d=>d.iso_code!==code);
+ const selected=usable.filter(d=>d.iso_code===code);
+
+ function makeTrace(arr,name,color,isSelected){
+  return {
+   type:"scatter",
+   mode:"markers",
+   name,
+   x:arr.map(d=>xVariable==="gdp"?getGDP(d):d.population),
+   y:arr.map(d=>emission(d)),
+   text:arr.map(d=>d.country),
+   customdata:arr.map(d=>{
+    const info=getGDPInfo(d);
+    return [
+     d.population,
+     info.value,
+     info.source,
+     d.co2_per_capita,
+     d.co2
+    ];
+   }),
+   marker:{
+    size:arr.map(d=>Math.max(7,Math.min(34,
+     7+Math.sqrt(d.population)/180
+    ))),
+    color,
+    opacity:isSelected?1:.75,
+    symbol:isSelected?"star":"circle",
+    line:{
+     color:isSelected?"#fff":"#29445b",
+     width:isSelected?2:0.7
+    }
+   },
+   hovertemplate:
+    "<b>%{text}</b><br>"+
+    "Population: %{customdata[0]:,.0f}<br>"+
+    "GDP per capita: %{customdata[1]:,.0f}<br>"+
+    "GDP source: %{customdata[2]}<br>"+
+    "CO₂ per capita: %{customdata[3]:.3f}<br>"+
+    "Total CO₂: %{customdata[4]:.3f} Mt"+
+    "<extra></extra>"
+  };
+ }
+
+ const traces=[
+  makeTrace(others,"Other countries","#48c8db",false)
+ ];
+
+ if(highlight&&selected.length){
+  traces.push(
+   makeTrace(selected,selected[0].country,"#CE1126",true)
+  );
+ }else if(!highlight&&selected.length){
+  traces.push(
+   makeTrace(selected,selected[0].country,"#48c8db",false)
+  );
+ }
+
+ const xTitle=xVariable==="gdp"?
+  "GDP per capita (PPP / international dollars)":
+  "Population";
+
+ const yTitle=indicator==="co2"?
+  "Total CO₂ emissions (million tonnes)":
+  "CO₂ emissions per capita (tonnes/person)";
+
+ const annotations=[];
+
+ if(highlight&&selected.length){
+  annotations.push({
+   x:xVariable==="gdp"?getGDP(selected[0]):selected[0].population,
+   y:emission(selected[0]),
+   text:selected[0].country.toUpperCase(),
+   showarrow:true,
+   arrowcolor:"#CE1126",
+   font:{color:"#ff9999",size:10},
+   ax:35,ay:-35
+  });
+ }
+
+ Plotly.react("scatter",traces,{
+  ...BASE,
+  showlegend:false,
+  xaxis:{
+   title:xTitle,
+   type:"log",
+   gridcolor:"#27364e",
+   zeroline:false
+  },
+  yaxis:{
+   title:yTitle,
+   gridcolor:"#27364e",
+   zeroline:false
+  },
+  annotations
+ },CONFIG);
+
+ $("scatterTitle").textContent=xVariable==="gdp"?
+  "GDP PER CAPITA":"POPULATION";
+}
+
+/* =====================================================
+   HISTORICAL TREND
+===================================================== */
+
+function drawTrend(){
+ const code=selectedCode();
+ const name=selectedName();
+
+ const rows=DATA.filter(d=>
+  d.iso_code===code&&
+  d.co2_per_capita!==null
+ ).sort((a,b)=>a.year-b.year);
+
+ const indicator=$("indicator").value;
+ const current=rows.find(d=>d.year===currentYear);
+
+ const traces=[
+  {
+   x:rows.map(d=>d.year),
+   y:rows.map(d=>emission(d)),
+   type:"scatter",
+   mode:"lines",
+   line:{color:"#CE1126",width:2.5},
+   fill:"tozeroy",
+   fillcolor:"rgba(206,17,38,.12)",
+   name:name
+  },
+  {
+   x:current?[current.year]:[],
+   y:current?[emission(current)]:[],
+   type:"scatter",
+   mode:"markers",
+   marker:{size:11,color:"#e6b85c",line:{color:"#fff",width:1}},
+   name:"Selected year"
+  }
+ ];
+
+ Plotly.react("trend",traces,{
+  ...BASE,
+  showlegend:false,
+  xaxis:{title:"Year",gridcolor:"#27364e"},
+  yaxis:{
+   title:indicator==="co2"?"Million tonnes CO₂":"Tonnes per person",
+   gridcolor:"#27364e"
+  }
+ },CONFIG);
+
+ $("trendTitle").textContent=name.toUpperCase();
+}
+
+/* =====================================================
+   COMPARISON TABLE
+===================================================== */
+
+function drawTable(rows){
+ const code=selectedCode();
+
+ const sorted=[...rows].sort((a,b)=>
+  (a.co2_per_capita??-Infinity)-
+  (b.co2_per_capita??-Infinity)
+ ).reverse();
+
+ const top=sorted.slice(0,15);
+ const selected=sorted.find(d=>d.iso_code===code);
+
+ if(selected&&!top.some(d=>d.iso_code===code)){
+  top.push(selected);
+ }
+
+ $("tableBody").innerHTML=top.map(d=>{
+  const gdpInfo=getGDPInfo(d);
+
+  return `
+   <tr class="${d.iso_code===code?"highlight":""}">
+    <td><b>${safe(d.country)}</b>${d.iso_code===code?" ★":""}</td>
+    <td>${fmt(d.co2_per_capita,3)}</td>
+    <td>${compact(d.population)}</td>
+    <td title="${safe(gdpInfo.source)}">
+     ${gdpInfo.value===null?"No data":fmt(gdpInfo.value,0)}
+    </td>
+   </tr>
+  `;
+ }).join("")||'<tr><td colspan="4">No observations available.</td></tr>';
+
+ $("tableTitle").textContent=
+  $("continent").value.toUpperCase()+" • "+currentYear;
+}
+
+/* =====================================================
+   RENDER ALL COMPONENTS
+===================================================== */
+
+function render(){
+ if(!DATA.length)return;
+
+ $("yearDisplay").textContent=currentYear;
+ $("yearSlider").value=currentYear;
+
+ const rows=getRows();
+
+ updateKPIs(rows);
+ drawMap(rows);
+ drawScatter(rows);
+ drawTrend();
+ drawTable(rows);
+}
+
+/* =====================================================
+   PLAYBACK
+===================================================== */
+
+function stop(){
+ playing=false;
+ clearInterval(timer);
+ timer=null;
+ $("play").textContent="▶ PLAY YEARS";
+}
+
+function play(){
+ if(playing){stop();return;}
+
+ playing=true;
+ $("play").textContent="Ⅱ PAUSE";
+
+ timer=setInterval(()=>{
+  let index=YEARS.indexOf(currentYear);
+  index=index>=YEARS.length-1?0:index+1;
+  currentYear=YEARS[index];
+  render();
+ },700);
+}
+
+/* =====================================================
+   EVENTS
+===================================================== */
+
+$("play").addEventListener("click",play);
+
+$("yearSlider").addEventListener("input",e=>{
+ stop();
+
+ const target=Number(e.target.value);
+ const available=YEARS.filter(y=>y<=target);
+
+ if(available.length){
+  currentYear=available[available.length-1];
+  render();
+ }
+});
+
+$("country").addEventListener("change",render);
+$("continent").addEventListener("change",render);
+$("indicator").addEventListener("change",render);
+$("xVariable").addEventListener("change",render);
+
+$("back").addEventListener("click",()=>{
+ stop();
+ const i=YEARS.indexOf(currentYear);
+ if(i>0){currentYear=YEARS[i-1];render();}
+});
+
+$("next").addEventListener("click",()=>{
+ stop();
+ const i=YEARS.indexOf(currentYear);
+ if(i<YEARS.length-1){currentYear=YEARS[i+1];render();}
+});
+
+$("highlight").addEventListener("click",()=>{
+ highlight=!highlight;
+ $("highlight").classList.toggle("active",highlight);
+ render();
+});
+
+$("reset").addEventListener("click",()=>{
+ stop();
+
+ $("country").value=countryNames[DEFAULT_COUNTRY]?
+  DEFAULT_COUNTRY:$("country").value;
+
+ $("continent").value="Africa";
+ $("indicator").value="co2_per_capita";
+ $("xVariable").value="gdp";
+
+ highlight=true;
+ $("highlight").classList.add("active");
+
+ currentYear=YEARS[YEARS.length-1];
+ render();
+});
+
+$("export").addEventListener("click",()=>{
+ Plotly.downloadImage("scatter",{
+  format:"png",
+  filename:"SILKYSINGZ_Country_CO2_"+selectedCode()+"_"+currentYear,
+  width:1500,
+  height:950
+ });
+});
+
+/* =====================================================
+   INITIALISE
+===================================================== */
+
+async function initialise(){
+
+ $("status").textContent="LOADING CO₂ DATA...";
+
+ try{
+
+  const co2Promise=loadCO2();
+  const gdpPromise=loadWorldBank();
+
+  const results=await Promise.allSettled([
+   co2Promise,gdpPromise
+  ]);
+
+  if(results[0].status==="rejected"){
+   throw results[0].reason;
+  }
+
+  if(results[1].status==="rejected"){
+   console.error("World Bank retrieval failed:",results[1].reason);
+
+   errorMessage(
+    "World Bank GDP service could not be reached. " +
+    "The application will use the independent OWID GDP/population " +
+    "fallback wherever available."
+   );
+  }else{
+   clearError();
+  }
+
+  buildCountrySelector();
+
+  YEARS=[...new Set(
+   DATA.filter(d=>
+    d.iso_code===DEFAULT_COUNTRY&&
+    d.co2_per_capita!==null
+   ).map(d=>d.year)
+  )].sort((a,b)=>a-b);
+
+  if(!YEARS.length){
+   YEARS=[...new Set(
+    DATA.filter(d=>d.co2_per_capita!==null)
+    .map(d=>d.year)
+   )].sort((a,b)=>a-b);
+  }
+
+  if(!YEARS.length){
+   throw new Error("No valid historical years found.");
+  }
+
+  currentYear=YEARS[YEARS.length-1];
+
+  $("yearSlider").min=YEARS[0];
+  $("yearSlider").max=YEARS[YEARS.length-1];
+  $("yearSlider").value=currentYear;
+
+  const wbText=results[1].status==="fulfilled"?
+   "WORLD BANK CONNECTED":"OWID GDP FALLBACK";
+
+  $("status").textContent=
+   "DATA READY • "+DATA.length.toLocaleString()+
+   " RECORDS • "+wbText;
+
+  render();
+
+ }catch(error){
+  console.error(error);
+  $("status").textContent="DATA CONNECTION ERROR";
+  errorMessage(
+   "Unable to initialise application: "+error.message+
+   ". Check internet connectivity and reload."
+  );
+ }
+}
+
+initialise();
+
+</script>
+</body>
+</html>
